@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="./assets/restaurant_banner.png" alt="Restaurant Management System Banner" width="100%" style="border-radius: 10px; max-width: 800px; box-shadow: 0 4px 20px rgba(0,0,0,0.15);">
-</p>
-
 # 🍽️ Restaurant Management System
 
 > Một hệ thống quản lý nhà hàng toàn diện (Restaurant Management System) tích hợp đồng bộ giữa Backend **Spring Boot** mạnh mẽ và Frontend **React** hiện đại, hỗ trợ các tính năng thời gian thực (realtime), thanh toán trực tuyến và phân quyền chi tiết.
