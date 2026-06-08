@@ -11,12 +11,13 @@ import com.ccc.dto.ItemDto;
 import com.ccc.pojo.OrderDetail;
 import com.ccc.pojo.Orders;
 import com.ccc.pojo.User;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
  *
  * @author Admin
  */
-public interface OrderRepository {
+public interface OrderRepository extends JpaRepository<Orders, Integer>, OrderRepositoryCustom {
 
     Orders addOrder(Orders order, ItemDto items);
 
@@ -24,13 +25,17 @@ public interface OrderRepository {
 
     long countOrders(Map<String, String> params);
 
-    Orders getOrderById(int orderId);
+    default Orders getOrderById(int orderId) {
+        return findById(orderId).orElse(null);
+    }
 
     List<OrderDetail> getOrderDetailsByOrderId(int orderId, User currentChef);
 
     List<OrderDetail> getOrderDetailsByOrderId(int orderId);
 
-    void updateOrder(Orders order);
+    default void updateOrder(Orders order) {
+        save(order);
+    }
 
     boolean updateOrderStatus(int orderId, String status, Long transId);
 

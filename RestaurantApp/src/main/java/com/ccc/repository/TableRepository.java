@@ -8,20 +8,28 @@ import java.util.List;
 import java.util.Map;
 
 import com.ccc.pojo.RestaurantTable;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
  *
  * @author Admin
  */
-public interface TableRepository {
+public interface TableRepository extends JpaRepository<RestaurantTable, Integer>, TableRepositoryCustom {
 
     List<RestaurantTable> getTables(Map<String, String> params);
 
-    void addOrUpdate(RestaurantTable t);
+    default RestaurantTable addOrUpdate(RestaurantTable t) {
+        return save(t);
+    }
 
-    void delete(int id);
+    default void delete(int id) {
+        deleteById(id);
+    }
 
-    RestaurantTable getById(int id);
+    @Override
+    default RestaurantTable getById(Integer id) {
+        return findById(id).orElse(null);
+    }
 
     long countTables(Map<String, String> params);
 }

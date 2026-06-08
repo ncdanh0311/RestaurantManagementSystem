@@ -9,24 +9,33 @@ import java.util.Map;
 
 import com.ccc.pojo.Dish;
 import com.ccc.pojo.User;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
  *
  * @author Admin
  */
-public interface DishRepository {
+public interface DishRepository extends JpaRepository<Dish, Integer>, DishRepositoryCustom {
 
     List<Dish> getDishs(Map<String, String> params);
 
     List<Dish> getDishs(Map<String, String> params, User currentUser);
 
-    Dish getDishById(Integer id);
+    default Dish getDishById(Integer id) {
+        return findById(id).orElse(null);
+    }
 
-    void saveDish(Dish dish);
+    default void saveDish(Dish dish) {
+        save(dish);
+    }
 
-    void updateDish(Dish dish);
+    default void updateDish(Dish dish) {
+        save(dish);
+    }
 
-    void deleteDish(Integer id);
+    default void deleteDish(Integer id) {
+        deleteById(id);
+    }
 
     void transferDishes(int fromUserId, int toUserId);
 }

@@ -9,20 +9,28 @@ import java.util.List;
 import java.util.Map;
 
 import com.ccc.pojo.Reservation;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
  *
  * @author Admin
  */
-public interface ReservationRepository {
+public interface ReservationRepository extends JpaRepository<Reservation, Integer>, ReservationRepositoryCustom {
 
     List<Reservation> getReservations(Map<String, String> params);
 
-    void addOrUpdate(Reservation r);
+    default Reservation addOrUpdate(Reservation r) {
+        return save(r);
+    }
 
-    void delete(int id);
+    default void delete(int id) {
+        deleteById(id);
+    }
 
-    Reservation getById(int id);
+    @Override
+    default Reservation getById(Integer id) {
+        return findById(id).orElse(null);
+    }
 
     List<Reservation> getReservationsByUserId(int userId);
 

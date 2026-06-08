@@ -1,12 +1,10 @@
 import { useContext, useEffect, useState, useRef } from "react";
-import Apis, { endpoints } from "../configs/Apis";
+import Apis, { authApis, endpoints } from "../configs/Apis";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { MyOrderContext } from "../utils/contexts/MyOrderContext";
 import { MyUserContext } from "../utils/contexts/MyUserContext";
 import { MyCompareContext } from "../utils/contexts/MyCompareContext";
 import MySpinner from "../components/MySpinner";
-import { database } from "../firebaseConfig";
-import { ref, onValue, off } from "firebase/database";
 import "./Header.css";
 import {
   CalendarDays,
@@ -18,6 +16,8 @@ import {
   X,
 } from "lucide-react";
 import cookies from "react-cookies";
+import SockJS from "sockjs-client";
+import { Client } from "@stomp/stompjs";
 
 const Header = () => {
   const { dispatch, user } = useContext(MyUserContext);
@@ -31,7 +31,7 @@ const Header = () => {
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const unreadListenerRef = useRef(null);
+  const chatSocketRef = useRef(null);
   const nav = useNavigate();
 
   const loadCategories = async () => {
@@ -46,20 +46,38 @@ const Header = () => {
     }
   };
 
-  const loadUnreadCount = (userId) => {
-    if (!userId) return;
+  const loadUnreadCount = async () => {
+    const token = cookies.load("token");
+    if (!token) return;
 
-    if (unreadListenerRef.current) {
-      off(unreadListenerRef.current);
+    try {
+      const res = await authApis(token).get(endpoints["chat-unread-count"]);
+      setUnreadCount(res.data?.count || 0);
+    } catch (error) {
+      console.error("Không thể tải số tin nhắn chưa đọc:", error);
     }
+  };
 
-    const unreadRef = ref(database, `unread/${userId}`);
-    unreadListenerRef.current = unreadRef;
+  const connectChatSocket = (userId) => {
+    if (!userId || chatSocketRef.current) return;
 
-    onValue(unreadRef, (snapshot) => {
-      const data = snapshot.val();
-      setUnreadCount(data || 0);
+    const socketUrl =
+      process.env.REACT_APP_SOCKET ||
+      process.env.REACT_APP_FALLBACK_SOCKET ||
+      "http://localhost:8081/ws";
+
+    const stompClient = new Client({
+      webSocketFactory: () => new SockJS(socketUrl),
+      reconnectDelay: 5000,
+      onConnect: () => {
+        stompClient.subscribe(`/topic/chat/unread/${userId}`, (message) => {
+          setUnreadCount(Number(message.body || 0));
+        });
+      },
     });
+
+    stompClient.activate();
+    chatSocketRef.current = stompClient;
   };
 
   useEffect(() => {
@@ -68,12 +86,14 @@ const Header = () => {
 
   useEffect(() => {
     if (user) {
-      loadUnreadCount(user.id);
+      loadUnreadCount();
+      connectChatSocket(user.id);
     }
 
     return () => {
-      if (unreadListenerRef.current) {
-        off(unreadListenerRef.current);
+      if (chatSocketRef.current) {
+        chatSocketRef.current.deactivate();
+        chatSocketRef.current = null;
       }
     };
   }, [user]);

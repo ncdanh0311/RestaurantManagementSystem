@@ -11,7 +11,6 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.PropertySource;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -39,7 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
  * @author Admin
  */
 @Service
-@PropertySource("classpath:momo.properties")
+@Transactional
 public class OrderServiceImpl implements OrderService {
 
     @Autowired
@@ -195,12 +194,15 @@ public class OrderServiceImpl implements OrderService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Phương thức thanh toán " + items.getPaymentMethod().name() + " chưa được hỗ trợ");
         }
         int dbOrderId = saveOrder.getId();
-        if (items.getPaymentMethod() == PaymentMethod.MOMO) {
-            String momoOrderId = dbOrderId + "_" + System.currentTimeMillis();
-            String payUrl = payment.pay(String.valueOf(momoOrderId), items.calculateTotalAmount());
-            return payUrl;
-        } else {
+        try {
+            if (items.getPaymentMethod() == PaymentMethod.MOMO) {
+                String momoOrderId = dbOrderId + "_" + System.currentTimeMillis();
+                return payment.pay(momoOrderId, items.calculateTotalAmount());
+            }
+
             return payment.pay(String.valueOf(saveOrder.getId()), items.calculateTotalAmount());
+        } catch (RuntimeException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, ex.getMessage(), ex);
         }
     }
 

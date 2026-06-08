@@ -8,28 +8,50 @@ import java.util.List;
 import java.util.Map;
 
 import com.ccc.pojo.User;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 /**
  *
  * @author Admin
  */
-public interface UserRepository {
+public interface UserRepository extends JpaRepository<User, Integer>, UserRepositoryCustom {
 
-    User getUserByUsername(String username);
+    @Query("SELECT u FROM User u WHERE u.username = :username")
+    User findByUsername(@Param("username") String username);
 
-    User addUser(User u);
+    boolean existsByUsername(String username);
 
-    List<User> getUsers();
+    default User getUserByUsername(String username) {
+        return findByUsername(username);
+    }
+
+    default User addUser(User u) {
+        return save(u);
+    }
+
+    default List<User> getUsers() {
+        return findAll();
+    }
 
     List<User> getUsers(Map<String, String> params);
 
-    long countUsers(Map<String, String> params);
+    default long countUsers(Map<String, String> params) {
+        return count();
+    }
 
-    User getUserById(int userId);
+    default User getUserById(int userId) {
+        return findById(userId).orElse(null);
+    }
 
     boolean authenticate(String username, String password);
 
-    void deleteUser(int id);
+    default void deleteUser(int id) {
+        deleteById(id);
+    }
 
-    void updateUser(User u);
+    default void updateUser(User u) {
+        save(u);
+    }
 }

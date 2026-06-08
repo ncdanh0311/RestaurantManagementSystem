@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useCallback, useContext, useEffect, useState } from "react";
 import { MyUserContext } from "../../utils/contexts/MyUserContext";
 import cookies from "react-cookies";
 import { useNavigate, Link } from "react-router-dom";
@@ -20,7 +20,7 @@ const Profile = () => {
 
   const nav = useNavigate();
 
-  const loadOrders = async () => {
+  const loadOrders = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     try {
@@ -30,14 +30,14 @@ const Profile = () => {
       if (page === 1) {
         setOrders(res.data);
       } else {
-        setOrders([...orders, ...res.data]);
+        setOrders((prev) => [...prev, ...res.data]);
       }
     } catch (error) {
       console.error(error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, page]);
 
   useEffect(() => {
     let timer = setTimeout(() => {
@@ -46,7 +46,7 @@ const Profile = () => {
       }
     }, 500);
     return () => clearTimeout(timer);
-  }, [user, page]);
+  }, [user, page, loadOrders]);
 
   useEffect(() => {
     setPage(1);

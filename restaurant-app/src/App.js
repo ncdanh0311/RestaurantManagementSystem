@@ -1,6 +1,5 @@
 import "./App.css";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import Header from "./components/Header";
 import Footer from "./components/Footer";
 import { Container } from "react-bootstrap";
 import Home from "./screens/Home/Home";
@@ -60,7 +59,11 @@ const App = () => {
   useEffect(() => {
     if (!user || user.userRole !== "ROLE_CHEF") return;
 
-    const socket = new SockJS(process.env.REACT_APP_SOCKET);
+    const socketUrl =
+      process.env.REACT_APP_SOCKET ||
+      process.env.REACT_APP_FALLBACK_SOCKET ||
+      "http://localhost:8081/ws";
+    const socket = new SockJS(socketUrl);
     const stompClient = new Client({
       webSocketFactory: () => socket,
       onConnect: () => {

@@ -6,14 +6,28 @@ package com.ccc.repository;
 
 import com.ccc.pojo.Category;
 import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
  *
  * @author Admin
  */
-public interface CategoryRepository {
-    List<Category> getCates();
-    void addOrUpdate(Category c);
-    void delete(int id);
-    Category getById(int id);
+public interface CategoryRepository extends JpaRepository<Category, Integer> {
+
+    default List<Category> getCates() {
+        return findAll();
+    }
+
+    default Category addOrUpdate(Category c) {
+        return save(c);
+    }
+
+    default void delete(int id) {
+        deleteById(id);
+    }
+
+    @Override
+    default Category getById(Integer id) {
+        return findById(id).orElse(null);
+    }
 }

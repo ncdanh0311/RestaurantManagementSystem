@@ -8,18 +8,31 @@ import java.util.List;
 
 import com.ccc.pojo.Rating;
 import com.ccc.pojo.User;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
  *
  * @author Admin
  */
-public interface RatingRepository {
+public interface RatingRepository extends JpaRepository<Rating, Integer> {
 
-    Rating addRating(Rating r);
+    List<Rating> findByDishId_IdOrderByCreatedAtDesc(int dishId);
 
-    Rating updateRating(Rating r);
+    Rating findByUserIdAndDishId_Id(User user, int dishId);
 
-    List<Rating> getRatingsByDishId(int dishId);
+    default Rating addRating(Rating r) {
+        return save(r);
+    }
 
-    Rating getRatingByUserAndDish(User user, int dishId);
+    default Rating updateRating(Rating r) {
+        return save(r);
+    }
+
+    default List<Rating> getRatingsByDishId(int dishId) {
+        return findByDishId_IdOrderByCreatedAtDesc(dishId);
+    }
+
+    default Rating getRatingByUserAndDish(User user, int dishId) {
+        return findByUserIdAndDishId_Id(user, dishId);
+    }
 }

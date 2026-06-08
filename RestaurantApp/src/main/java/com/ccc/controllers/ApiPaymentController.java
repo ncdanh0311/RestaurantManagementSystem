@@ -65,7 +65,11 @@ public class ApiPaymentController {
                 
                 PaymentEventDto event = PaymentEventDto.builder().orderId(String.valueOf(orderId)).
                         transactionId(String.valueOf(transId)).amount(response.getAmount()).build();
-                rabbitTemplate.convertAndSend("ex.payment_success", "", event);
+                try {
+                    rabbitTemplate.convertAndSend("ex.payment_success", "", event);
+                } catch (Exception rabbitException) {
+                    System.out.println("Bo qua RabbitMQ vi chua ket noi duoc: " + rabbitException.getMessage());
+                }
                 System.out.println("Đã bắn sự kiện thanh toán lên RabbitMQ cho đơn: " + orderId);
             } else {
                 orderService.updateOrderStatus(orderId, "CANCELED", transId);

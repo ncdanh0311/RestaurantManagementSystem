@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -30,6 +31,7 @@ import com.cloudinary.utils.ObjectUtils;
  * @author Admin
  */
 @Service
+@Transactional
 public class DishServiceImpl implements DishService {
 
     @Autowired

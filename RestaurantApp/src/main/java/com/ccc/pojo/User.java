@@ -92,7 +92,6 @@ public class User implements Serializable {
     @Size(min = 1, max = 255)
     @Column(name = "email")
     private String email;
-    @Size(max = 10)
     @Column(name = "user_role")
     @Enumerated(EnumType.STRING)
     private UserRole userRole;

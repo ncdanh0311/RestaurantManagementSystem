@@ -1,4 +1,4 @@
-import {useContext, useEffect, useState} from "react";
+import {useCallback, useContext, useEffect, useState} from "react";
 import Apis, {endpoints} from "../../configs/Apis";
 import {Button, Container} from "react-bootstrap";
 import MySpinner from "../../components/MySpinner";
@@ -17,21 +17,26 @@ const Home = () => {
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
   const [q] = useSearchParams();
+  const cateId = q.get("cateId");
   const [keyword, setKeyword] = useState("");
+  const [debouncedKeyword, setDebouncedKeyword] = useState("");
 
-  const loadDishes = async () => {
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedKeyword(keyword.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [keyword]);
+
+  const loadDishes = useCallback(async () => {
     try {
       setLoading(true);
       let url = `${endpoints["dishes"]}?page=${page}`;
 
-      const cateId = q.get("cateId");
       if (cateId) {
         url += `&cateId=${cateId}`;
       }
 
-      const kw = keyword.trim();
-      if (kw) {
-        url += `&kw=${kw}`;
+      if (debouncedKeyword) {
+        url += `&kw=${debouncedKeyword}`;
       }
 
       let res = await Apis.get(url);
@@ -39,14 +44,14 @@ const Home = () => {
       if (page === 1) {
         setDishes(res.data);
       } else {
-        setDishes([...dishes, ...res.data]);
+        setDishes((prev) => [...prev, ...res.data]);
       }
     } catch (error) {
       console.error(error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, cateId, debouncedKeyword]);
 
   const handleAddToCart = (dish) => {
     dispatch({
@@ -72,16 +77,12 @@ const Home = () => {
   };
 
   useEffect(() => {
-    let timer = setTimeout(() => {
-      loadDishes();
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [q, page, keyword]);
+    loadDishes();
+  }, [loadDishes]);
 
   useEffect(() => {
     setPage(1);
-  }, [q, keyword]);
+  }, [cateId, debouncedKeyword]);
 
   const loadMore = async () => {
     setPage(page + 1);
@@ -145,6 +146,8 @@ const Home = () => {
                     <img
                       src={dish.image}
                       alt={dish.name}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                     />
 

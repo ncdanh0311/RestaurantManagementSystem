@@ -20,14 +20,48 @@ export const endpoints = {
   "update-rating": (dishId) => `/secure/dishes/${dishId}/rating`,
   "dish-ratings": (dishId) => `/dishes/${dishId}/rating`,
   "my-rating": (dishId) => `/secure/dishes/${dishId}/my-rating`,
+  "chat-conversations": "/secure/chat/conversations",
+  "chat-create-conversation": (recipientId) => `/secure/chat/conversations/${recipientId}`,
+  "chat-messages": (conversationId) => `/secure/chat/conversations/${conversationId}/messages`,
+  "chat-unread-count": "/secure/chat/unread-count",
 };
 
-export default axios.create({
-  baseURL: process.env.REACT_APP_BASE_URL,
-});
-export const authApis = (token) => {
+const apiBaseURL = process.env.REACT_APP_BASE_URL || "http://localhost:8081/api";
+const fallbackBaseURL = process.env.REACT_APP_FALLBACK_BASE_URL || "http://localhost:8080/api";
+
+const createApiClient = (config = {}) => {
   const instance = axios.create({
-    baseURL: process.env.REACT_APP_BASE_URL,
+    baseURL: apiBaseURL,
+    timeout: 10000,
+    ...config,
+  });
+
+  instance.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+      const originalRequest = error.config;
+      const canRetryFallback =
+        fallbackBaseURL &&
+        originalRequest &&
+        !originalRequest._fallbackRetry &&
+        (!error.response || error.code === "ECONNABORTED");
+
+      if (canRetryFallback) {
+        originalRequest._fallbackRetry = true;
+        originalRequest.baseURL = fallbackBaseURL;
+        return instance(originalRequest);
+      }
+
+      return Promise.reject(error);
+    },
+  );
+
+  return instance;
+};
+
+export default createApiClient();
+export const authApis = (token) => {
+  const instance = createApiClient({
     headers: {
       Authorization: `Bearer ${token}`,
     },
@@ -49,7 +83,7 @@ export const authApis = (token) => {
           const refreshToken = cookies.load("refreshToken");
           if (refreshToken) {
             const res = await axios.post(
-              `${process.env.REACT_APP_BASE_URL}/refresh-token`,
+              `${apiBaseURL}/refresh-token`,
               {
                 refreshToken,
               },

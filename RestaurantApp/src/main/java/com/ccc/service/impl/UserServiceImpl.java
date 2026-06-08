@@ -40,6 +40,7 @@ import com.cloudinary.utils.ObjectUtils;
  * @author Admin
  */
 @Service("userDetailsService")
+@Transactional
 public class UserServiceImpl implements UserService {
 
     @Autowired
@@ -64,6 +65,10 @@ public class UserServiceImpl implements UserService {
         String username = params.get("username");
         if (username == null || username.trim().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tên đăng nhập không được để trống");
+        }
+
+        if (this.userRepo.existsByUsername(username.trim())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ten dang nhap da ton tai");
         }
 
         String password = params.get("password");

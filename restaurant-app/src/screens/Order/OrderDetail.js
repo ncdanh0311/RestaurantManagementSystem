@@ -14,7 +14,6 @@ import {
   Image,
   Modal,
   Row,
-  Star,
 } from "react-bootstrap";
 import MySpinner from "../../components/MySpinner";
 import {Star as StarIcon} from "lucide-react";
@@ -32,7 +31,6 @@ const OrderDetail = () => {
   const [rating, setRating] = useState(5);
   const [ratingContent, setRatingContent] = useState("");
   const [submittingRating, setSubmittingRating] = useState(false);
-  const [dishRatings, setDishRatings] = useState({});
   const [myRatings, setMyRatings] = useState({});
   const [err, setErr] = useState("");
 
@@ -45,7 +43,7 @@ const OrderDetail = () => {
       setOrderData(res.data);
     } catch (error) {
       console.log(error);
-      message.error("Lỗi lấy chi tiết đơn hàng");
+      message.error("Lá»—i láº¥y chi tiáº¿t Ä‘Æ¡n hÃ ng");
     } finally {
       setLoading(false);
     }
@@ -62,16 +60,6 @@ const OrderDetail = () => {
     }
   }, [orderData]);
 
-  const loadDishRatings = async (dishId) => {
-    try {
-      const res = await authApis(cookies.load("token")).get(
-        endpoints["dish-ratings"](dishId),
-      );
-      setDishRatings((prev) => ({...prev, [dishId]: res.data}));
-    } catch (error) {
-      console.error("Lỗi tải đánh giá:", error);
-    }
-  };
 
   const loadMyRating = async (dishId) => {
     try {
@@ -85,7 +73,7 @@ const OrderDetail = () => {
       if (error.response && error.response.status === 204) {
         setMyRatings((prev) => ({...prev, [dishId]: null}));
       } else {
-        console.error("Lỗi tải đánh giá của bạn:", error);
+        console.error("Lá»—i táº£i Ä‘Ã¡nh giÃ¡ cá»§a báº¡n:", error);
       }
     }
   };
@@ -114,12 +102,12 @@ const OrderDetail = () => {
 
   const validate = () => {
     if (rating < 1 || rating > 5) {
-      setErr("Điểm đánh giá phải từ 1 đến 5!");
+      setErr("Äiá»ƒm Ä‘Ã¡nh giÃ¡ pháº£i tá»« 1 Ä‘áº¿n 5!");
       return false;
     }
 
     if (!ratingContent || !ratingContent.trim()) {
-      setErr("Vui lòng nhập nội dung đánh giá!");
+      setErr("Vui lÃ²ng nháº­p ná»™i dung Ä‘Ã¡nh giÃ¡!");
       return false;
     }
 
@@ -147,7 +135,7 @@ const OrderDetail = () => {
               headers: {"Content-Type": "application/x-www-form-urlencoded"},
             },
           );
-          message.success("Cập nhật đánh giá thành công!");
+          message.success("Cáº­p nháº­t Ä‘Ã¡nh giÃ¡ thÃ nh cÃ´ng!");
         } else {
           await authApis(token).post(
             endpoints["dish-rating"](selectedDish.dishId),
@@ -156,29 +144,20 @@ const OrderDetail = () => {
               headers: {"Content-Type": "application/x-www-form-urlencoded"},
             },
           );
-          message.success("Đánh giá thành công!");
+          message.success("ÄÃ¡nh giÃ¡ thÃ nh cÃ´ng!");
         }
 
         handleCloseRatingModal();
-        loadDishRatings(selectedDish.dishId);
         loadMyRating(selectedDish.dishId);
       } catch (error) {
-        console.error("Lỗi đánh giá:", error);
-        setErr("Có lỗi xảy ra khi đánh giá!");
+        console.error("Lá»—i Ä‘Ã¡nh giÃ¡:", error);
+        setErr("CÃ³ lá»—i xáº£y ra khi Ä‘Ã¡nh giÃ¡!");
       } finally {
         setSubmittingRating(false);
       }
     }
   };
 
-  const renderStars = (point) => {
-    return Array.from({length: 5}, (_, i) => (
-      <StarIcon
-        key={i}
-        className={`w-4 h-4 ${i < point ? "fill-yellow-400 text-yellow-400" : "text-gray-300"}`}
-      />
-    ));
-  };
   return (
     <>
       {loading === true || !orderData || !orderData.order ? (
@@ -193,13 +172,13 @@ const OrderDetail = () => {
             to="/profile"
             className="text-decoration-none mb-3 p-0 text-muted"
           >
-            <i className="fas fa-arrow-left me-2"></i> Quay lại lịch sử
+            <i className="fas fa-arrow-left me-2"></i> Quay láº¡i lá»‹ch sá»­
           </Button>
 
           <Card className="shadow-lg border-0 rounded-4">
             <Card.Header className="bg-white border-bottom-0 pt-4 pb-0 px-4">
               <div className="d-flex justify-content-between align-items-center mb-3">
-                <h4 className="fw-bold mb-0 text-dark">Đơn hàng #{order.id}</h4>
+                <h4 className="fw-bold mb-0 text-dark">ÄÆ¡n hÃ ng #{order.id}</h4>
                 <Badge
                   bg={order.statusPay === "COMPLETED" ? "success" : "warning"}
                   className="px-3 py-2 rounded-pill fs-6 shadow-sm"
@@ -211,16 +190,16 @@ const OrderDetail = () => {
               <Row className="text-muted fs-6 bg-light p-3 rounded-3 mb-4 mx-0 shadow-sm">
                 <Col sm={6} className="mb-2 mb-sm-0">
                   <div className="mb-1">
-                    <strong>Ngày đặt:</strong>{" "}
+                    <strong>NgÃ y Ä‘áº·t:</strong>{" "}
                     {new Date(order.createdDate).toLocaleString("vi-VN")}
                   </div>
                   <div>
-                    <strong>Mã bàn:</strong> #{order.reservationId || "Trống"}
+                    <strong>MÃ£ bÃ n:</strong> #{order.reservationId || "Trá»‘ng"}
                   </div>
                 </Col>
                 <Col sm={6}>
                   <div>
-                    <strong>Thanh toán:</strong>{" "}
+                    <strong>Thanh toÃ¡n:</strong>{" "}
                     <span className="text-primary fw-semibold">
                       {order.payment}
                     </span>
@@ -230,7 +209,7 @@ const OrderDetail = () => {
             </Card.Header>
 
             <Card.Body className="px-4 pb-4">
-              <h5 className="fw-bold mb-3 text-secondary">Chi tiết món ăn</h5>
+              <h5 className="fw-bold mb-3 text-secondary">Chi tiáº¿t mÃ³n Äƒn</h5>
 
               <div className="d-flex flex-column gap-3 mb-4">
                 {items.map((item, index) => (
@@ -250,12 +229,12 @@ const OrderDetail = () => {
                     />
                     <div className="flex-grow-1 pt-1 pl-2">
                       <h6 className="fw-bold mb-1 text-dark">
-                        {item.dishName} (Phụ trách:{" "}
+                        {item.dishName} (Phá»¥ trÃ¡ch:{" "}
                         {item.chef.firstName + " " + item.chef.lastName})
                       </h6>
                       <span className="text-muted small fw-medium">
                         {item.quantity} x{" "}
-                        {item.unitPrice.toLocaleString("vi-VN")} ₫
+                        {item.unitPrice.toLocaleString("vi-VN")} â‚«
                       </span>
                       <div className="mt-2 d-flex gap-2">
                         <Button
@@ -267,7 +246,7 @@ const OrderDetail = () => {
                           className="d-flex align-items-center gap-2"
                         >
                           <i className="fas fa-comments"></i>
-                          Chat với đầu bếp
+                          Chat vá»›i Ä‘áº§u báº¿p
                         </Button>
                         {order.statusPay === "COMPLETED" && (
                           <Button
@@ -278,30 +257,30 @@ const OrderDetail = () => {
                           >
                             <StarIcon className="w-4 h-4" />
                             {myRatings[item.dishId]
-                              ? "Cập nhật đánh giá"
-                              : "Đánh giá"}
+                              ? "Cáº­p nháº­t Ä‘Ã¡nh giÃ¡"
+                              : "ÄÃ¡nh giÃ¡"}
                           </Button>
                         )}
                       </div>
                     </div>
                     <div className="fw-bold text-danger fs-5">
                       {(item.quantity * item.unitPrice).toLocaleString("vi-VN")}{" "}
-                      ₫
+                      â‚«
                     </div>
                   </div>
                 ))}
               </div>
 
               <div className="border-top pt-3 d-flex justify-content-between align-items-center mt-2">
-                <span className="fw-bold fs-5 text-dark">Tổng thanh toán:</span>
+                <span className="fw-bold fs-5 text-dark">Tá»•ng thanh toÃ¡n:</span>
                 <span className="text-danger fw-bolder fs-3">
-                  {order.totalPrice.toLocaleString("vi-VN")} ₫
+                  {order.totalPrice.toLocaleString("vi-VN")} â‚«
                 </span>
               </div>
             </Card.Body>
           </Card>
 
-          {/* MODAL ĐÁNH GIÁ */}
+          {/* MODAL ÄÃNH GIÃ */}
           <Modal
             show={showRatingModal}
             onHide={handleCloseRatingModal}
@@ -309,7 +288,7 @@ const OrderDetail = () => {
           >
             <Modal.Header closeButton className="border-b border-border">
               <Modal.Title className="text-foreground font-bold">
-                Đánh giá món ăn
+                ÄÃ¡nh giÃ¡ mÃ³n Äƒn
               </Modal.Title>
             </Modal.Header>
             <Modal.Body className="bg-card">
@@ -322,14 +301,14 @@ const OrderDetail = () => {
               {selectedDish && (
                 <div className="mb-3">
                   <p className="text-muted mb-2">
-                    Món: <strong>{selectedDish.dishName}</strong>
+                    MÃ³n: <strong>{selectedDish.dishName}</strong>
                   </p>
                 </div>
               )}
 
               <Form.Group className="mb-3">
                 <Form.Label className="text-foreground font-semibold text-sm">
-                  Số sao *
+                  Sá»‘ sao *
                 </Form.Label>
                 <div className="d-flex gap-2 mb-2">
                   {[1, 2, 3, 4, 5].map((star) => (
@@ -352,14 +331,14 @@ const OrderDetail = () => {
 
               <Form.Group className="mb-3">
                 <Form.Label className="text-foreground font-semibold text-sm">
-                  Nội dung đánh giá
+                  Ná»™i dung Ä‘Ã¡nh giÃ¡
                 </Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={3}
                   value={ratingContent}
                   onChange={(e) => setRatingContent(e.target.value)}
-                  placeholder="Chia sẻ trải nghiệm của bạn về món này..."
+                  placeholder="Chia sáº» tráº£i nghiá»‡m cá»§a báº¡n vá» mÃ³n nÃ y..."
                   className="bg-background border-border text-foreground focus:border-primary"
                 />
               </Form.Group>
@@ -370,14 +349,14 @@ const OrderDetail = () => {
                   onClick={handleCloseRatingModal}
                   disabled={submittingRating}
                 >
-                  Hủy
+                  Há»§y
                 </Button>
                 <Button
                   variant="primary"
                   onClick={handleSubmitRating}
                   disabled={submittingRating}
                 >
-                  {submittingRating ? "Đang gửi..." : "Gửi đánh giá"}
+                  {submittingRating ? "Äang gá»­i..." : "Gá»­i Ä‘Ã¡nh giÃ¡"}
                 </Button>
               </div>
             </Modal.Body>

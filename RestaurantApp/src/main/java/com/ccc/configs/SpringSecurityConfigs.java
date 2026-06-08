@@ -7,21 +7,18 @@ package com.ccc.configs;
 import java.util.Collections;
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.servlet.handler.HandlerMappingIntrospector;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
@@ -32,21 +29,7 @@ import com.cloudinary.utils.ObjectUtils;
  */
 @Configuration
 @EnableWebSecurity
-@EnableTransactionManagement
-@ComponentScan(
-        basePackages = {
-            "com.ccc.controllers",
-            "com.ccc.repository",
-            "com.ccc.service",
-            "com.ccc.payment",
-            "com.ccc.consumer"
-        }
-)
-@Order(2)
 public class SpringSecurityConfigs {
-
-    @Autowired
-    private UserDetailsService userDetailsService;
 
     @Bean
     public BCryptPasswordEncoder passwordEncoder() {
@@ -54,12 +37,16 @@ public class SpringSecurityConfigs {
     }
 
     @Bean
-    public HandlerMappingIntrospector mvcHandlerMappingIntrospector() {
-        return new HandlerMappingIntrospector();
+    public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService,
+            BCryptPasswordEncoder passwordEncoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
+        provider.setUserDetailsService(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
+        return provider;
     }
 
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource adminCorsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOriginPatterns(Collections.singletonList("*"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH" ,"OPTIONS"));
@@ -72,9 +59,12 @@ public class SpringSecurityConfigs {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    @Order(2)
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,
+            DaoAuthenticationProvider authenticationProvider) throws Exception {
         http.securityMatcher("/admin/**", "/", "/login", "/logout")
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .authenticationProvider(authenticationProvider)
+                .cors(cors -> cors.configurationSource(adminCorsConfigurationSource()))
                 .csrf(c -> c.disable()).authorizeHttpRequests((requests) -> requests
                 .requestMatchers("/admin/login").permitAll()
                 .requestMatchers("/", "/admin").hasRole("ADMIN")
@@ -86,7 +76,9 @@ public class SpringSecurityConfigs {
                 .defaultSuccessUrl("/", true)
                 .failureUrl("/admin/login?error=true")
                 .permitAll()
-        ).logout((logout) -> logout.logoutUrl("/logout").logoutSuccessUrl("/admin/login").permitAll());
+        ).exceptionHandling(ex -> ex.accessDeniedHandler((request, response, accessDeniedException)
+                -> response.sendRedirect("/admin/login?forbidden=true")))
+                .logout((logout) -> logout.logoutUrl("/logout").logoutSuccessUrl("/admin/login").permitAll());
 
         return http.build();
     }

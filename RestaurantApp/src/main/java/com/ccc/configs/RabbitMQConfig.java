@@ -13,13 +13,13 @@ import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.rabbit.annotation.EnableRabbit;
 import org.springframework.amqp.rabbit.config.RetryInterceptorBuilder;
 import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
-import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.rabbit.retry.RejectAndDontRequeueRecoverer;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.retry.interceptor.RetryOperationsInterceptor;
@@ -32,20 +32,14 @@ import org.springframework.retry.interceptor.RetryOperationsInterceptor;
 @EnableRabbit
 public class RabbitMQConfig {
 
-    @Bean
-    public ConnectionFactory connectionFactory() {
-        String rabbitHost = System.getProperty("rabbitmq.host", "localhost");
-        CachingConnectionFactory factory = new CachingConnectionFactory(rabbitHost);
-        factory.setPort(5672);
-        factory.setUsername("admin");
-        factory.setPassword("admin");
-        factory.setVirtualHost("/");
-        return factory;
-    }
+    @Value("${rabbitmq.auto-startup:false}")
+    private boolean autoStartup;
 
     @Bean
     public RabbitAdmin rabbitAdmin(ConnectionFactory connectionFactory) {
-        return new RabbitAdmin(connectionFactory);
+        RabbitAdmin admin = new RabbitAdmin(connectionFactory);
+        admin.setAutoStartup(autoStartup);
+        return admin;
     }
 
     // 3. Converter: Tự động parse Object <-> JSON
@@ -76,6 +70,7 @@ public class RabbitMQConfig {
         factory.setConnectionFactory(connectionFactory);
         factory.setMessageConverter(jsonMessageConverter());
         factory.setPrefetchCount(1);
+        factory.setAutoStartup(autoStartup);
         factory.setAdviceChain(retryInterceptor());
         return factory;
     }

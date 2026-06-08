@@ -1,24 +1,61 @@
-import { useContext, useState, useEffect } from "react";
+import { useContext, useState, useEffect, useRef } from "react";
 import { Button, Container, Nav, Navbar, Badge } from "react-bootstrap";
 import { Link, useNavigate } from "react-router-dom";
 import { MyUserContext } from "../../utils/contexts/MyUserContext";
-import { database } from "../../firebaseConfig";
-import { ref, onValue } from "firebase/database";
 import "./Chef.css";
 import { MyOrderSocketContext } from "../../utils/contexts/MyOrderSocketContext";
+import { authApis, endpoints } from "../../configs/Apis";
+import cookies from "react-cookies";
+import SockJS from "sockjs-client";
+import { Client } from "@stomp/stompjs";
 const ChefHeader = () => {
   const { user } = useContext(MyUserContext);
   const { unreadCount } = useContext(MyOrderSocketContext);
   const [chatUnreadCount, setChatUnreadCount] = useState(0);
+  const chatSocketRef = useRef(null);
 
   const nav = useNavigate();
 
   useEffect(() => {
+    const loadUnreadCount = async () => {
+      const token = cookies.load("token");
+      if (!token) return;
+
+      try {
+        const res = await authApis(token).get(endpoints["chat-unread-count"]);
+        setChatUnreadCount(res.data?.count || 0);
+      } catch (error) {
+        console.error("Không thể tải số tin nhắn chưa đọc:", error);
+      }
+    };
+
     if (user) {
-      const unreadRef = ref(database, `unread/${user.id}`);
-      return onValue(unreadRef, (snapshot) => {
-        setChatUnreadCount(snapshot.val() || 0);
+      loadUnreadCount();
+
+      const socketUrl =
+        process.env.REACT_APP_SOCKET ||
+        process.env.REACT_APP_FALLBACK_SOCKET ||
+        "http://localhost:8081/ws";
+
+      const stompClient = new Client({
+        webSocketFactory: () => new SockJS(socketUrl),
+        reconnectDelay: 5000,
+        onConnect: () => {
+          stompClient.subscribe(`/topic/chat/unread/${user.id}`, (message) => {
+            setChatUnreadCount(Number(message.body || 0));
+          });
+        },
       });
+
+      stompClient.activate();
+      chatSocketRef.current = stompClient;
+    }
+
+    return () => {
+      if (chatSocketRef.current) {
+        chatSocketRef.current.deactivate();
+        chatSocketRef.current = null;
+      }
     }
   }, [user]);
 

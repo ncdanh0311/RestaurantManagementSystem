@@ -1,10 +1,9 @@
-import {useContext, useEffect, useState} from "react";
+import {useCallback, useContext, useEffect, useState} from "react";
 import Apis, {authApis, endpoints} from "../../configs/Apis";
-import {Button, Card, Col, Container, Form, Row} from "react-bootstrap";
 import MySpinner from "../../components/MySpinner";
 import {MyUserContext} from "../../utils/contexts/MyUserContext";
 import cookies from "react-cookies";
-import {Alert, notification} from "antd";
+import {notification} from "antd";
 import {
   CalendarCheck,
   CalendarDays,
@@ -29,7 +28,7 @@ const Reservation = () => {
     numberPeople: "1",
   });
 
-  const loadTables = async () => {
+  const loadTables = useCallback(async () => {
     setLoading(true);
     try {
       let res = await Apis.get(endpoints["tables"]);
@@ -39,9 +38,9 @@ const Reservation = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const loadReservations = async () => {
+  const loadReservations = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     try {
@@ -55,14 +54,14 @@ const Reservation = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
   useEffect(() => {
     loadTables();
     if (user) {
       loadReservations();
     }
-  }, [user]);
+  }, [user, loadTables, loadReservations]);
 
   const handleInputChange = (e) => {
     setFormData({...formData, [e.target.name]: e.target.value});

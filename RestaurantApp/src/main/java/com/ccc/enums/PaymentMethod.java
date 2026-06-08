@@ -9,5 +9,5 @@ package com.ccc.enums;
  * @author Admin
  */
 public enum PaymentMethod {
-    MOMO, ZALO, CASH
+    MOMO, ZALO_PAY, CASH
 }

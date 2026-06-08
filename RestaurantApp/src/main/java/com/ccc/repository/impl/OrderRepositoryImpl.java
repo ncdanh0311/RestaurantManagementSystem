@@ -1,202 +1,162 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.ccc.repository.impl;
-
-import java.util.List;
-import java.util.Map;
-
-import org.hibernate.Session;
-import org.hibernate.query.Query;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.PropertySource;
-import org.springframework.core.env.Environment;
-import org.springframework.orm.hibernate5.LocalSessionFactoryBean;
-import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 import com.ccc.dto.ItemDto;
 import com.ccc.pojo.Dish;
 import com.ccc.pojo.OrderDetail;
 import com.ccc.pojo.Orders;
 import com.ccc.pojo.User;
-import com.ccc.repository.DishRepository;
-import com.ccc.repository.OrderRepository;
-import com.ccc.repository.UserRepository;
-
+import com.ccc.repository.OrderRepositoryCustom;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Root;
+import java.util.List;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.transaction.annotation.Transactional;
 
-/**
- *
- * @author Admin
- */
-@Repository
 @Transactional
-@PropertySource("classpath:configs.properties")
-public class OrderRepositoryImpl implements OrderRepository {
+public class OrderRepositoryImpl implements OrderRepositoryCustom {
 
-    @Autowired
-    private LocalSessionFactoryBean factory;
+    @PersistenceContext
+    private EntityManager entityManager;
 
-    @Autowired
-    private UserRepository userRepo;
-
-    @Autowired
-    private DishRepository dishRepo;
-
-    @Autowired
-    private Environment env;
+    @Value("${orders.page-size:10}")
+    private int pageSize;
 
     @Override
     public Orders addOrder(Orders order, ItemDto items) {
-        Session s = this.factory.getObject().getCurrentSession();
-        s.persist(order);
+        entityManager.persist(order);
 
         for (var item : items.getItems()) {
-            OrderDetail d = new OrderDetail();
-            d.setDishId(this.dishRepo.getDishById(item.getId()));
-            d.setQuantity(item.getQuantity());
-            d.setUnitPrice(item.getPrice());
-            d.setOrderId(order);
-            s.persist(d);
+            OrderDetail detail = new OrderDetail();
+            detail.setDishId(entityManager.find(Dish.class, item.getId()));
+            detail.setQuantity(item.getQuantity());
+            detail.setUnitPrice(item.getPrice());
+            detail.setOrderId(order);
+            entityManager.persist(detail);
         }
+
         return order;
     }
 
     @Override
-    public List<Orders> getOrders(User u, Map<String, String> params) {
-        Session s = this.factory.getObject().getCurrentSession();
-        CriteriaBuilder b = s.getCriteriaBuilder();
-        CriteriaQuery<Orders> cq = b.createQuery(Orders.class);
-        Root root = cq.from(Orders.class);
-        switch (u.getUserRole()) {
-            case ROLE_ADMIN ->
-                cq.select(root);
+    @Transactional(readOnly = true)
+    public List<Orders> getOrders(User user, Map<String, String> params) {
+        CriteriaBuilder b = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Orders> q = b.createQuery(Orders.class);
+        Root<Orders> root = q.from(Orders.class);
+
+        switch (user.getUserRole()) {
+            case ROLE_ADMIN -> q.select(root);
             case ROLE_CHEF -> {
                 Join<Orders, OrderDetail> orderJoin = root.join("orderDetailSet", JoinType.INNER);
                 Join<OrderDetail, Dish> dishJoin = orderJoin.join("dishId", JoinType.INNER);
-
-                cq.select(root).distinct(true).where(b.equal(dishJoin.get("userId").get("id"), u.getId()));
+                q.select(root).distinct(true).where(b.equal(dishJoin.get("userId").get("id"), user.getId()));
             }
-            default ->
-                cq.where(b.equal(root.get("userId").get("id"), u.getId()));
-        }
-        cq.orderBy(b.desc(root.get("createdAt")));
-        Query q = s.createQuery(cq);
-        if (params != null) {
-            int pageSize = this.env.getProperty("orders.page_size", Integer.class);
-            int page = Integer.parseInt(params.getOrDefault("page", "1"));
-            int start = (page - 1) * pageSize;
-
-            q.setMaxResults(pageSize);
-            q.setFirstResult(start);
+            default -> q.select(root).where(b.equal(root.get("userId").get("id"), user.getId()));
         }
 
-        return q.getResultList();
+        q.orderBy(b.desc(root.get("createdAt")));
+        TypedQuery<Orders> query = entityManager.createQuery(q);
+        applyPagination(query, params);
+        return query.getResultList();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public long countOrders(Map<String, String> params) {
-        Session s = this.factory.getObject().getCurrentSession();
-        CriteriaBuilder b = s.getCriteriaBuilder();
-        CriteriaQuery<Long> cq = b.createQuery(Long.class);
-        Root<Orders> root = cq.from(Orders.class);
-        cq.select(b.count(root));
-        Query<Long> q = s.createQuery(cq);
-        return q.getSingleResult();
+        CriteriaBuilder b = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Long> q = b.createQuery(Long.class);
+        Root<Orders> root = q.from(Orders.class);
+        q.select(b.count(root));
+        return entityManager.createQuery(q).getSingleResult();
     }
 
     @Override
-    public Orders getOrderById(int orderId) {
-        Session s = this.factory.getObject().getCurrentSession();
-        return s.get(Orders.class, orderId);
+    @Transactional(readOnly = true)
+    public List<OrderDetail> getOrderDetailsByOrderId(int orderId) {
+        CriteriaBuilder b = entityManager.getCriteriaBuilder();
+        CriteriaQuery<OrderDetail> q = b.createQuery(OrderDetail.class);
+        Root<OrderDetail> root = q.from(OrderDetail.class);
+        root.fetch("dishId", JoinType.LEFT).fetch("userId", JoinType.LEFT);
+        root.fetch("orderId", JoinType.LEFT).fetch("userId", JoinType.LEFT);
+
+        q.select(root).where(b.equal(root.get("orderId").get("id"), orderId));
+        return entityManager.createQuery(q).getResultList();
     }
 
     @Override
-    public void updateOrder(Orders order) {
-        Session s = this.factory.getObject().getCurrentSession();
-        s.merge(order);
+    @Transactional(readOnly = true)
+    public List<OrderDetail> getOrderDetailsByOrderId(int orderId, User currentChef) {
+        CriteriaBuilder b = entityManager.getCriteriaBuilder();
+        CriteriaQuery<OrderDetail> q = b.createQuery(OrderDetail.class);
+        Root<OrderDetail> root = q.from(OrderDetail.class);
+        root.fetch("dishId", JoinType.INNER);
+        root.fetch("orderId", JoinType.INNER);
+
+        q.select(root).distinct(true).where(
+                b.and(
+                        b.equal(root.get("orderId").get("id"), orderId),
+                        b.equal(root.get("dishId").get("userId").get("id"), currentChef.getId())));
+
+        return entityManager.createQuery(q).getResultList();
     }
 
     @Override
     public boolean updateOrderStatus(int orderId, String status, Long transId) {
-        try {
-            Session s = this.factory.getObject().getCurrentSession();
-            Orders o = this.getOrderById(orderId);
-            o.setStatusPay(status);
-            o.setTransactionId(String.valueOf(transId));
-            s.merge(o);
-            return true;
-        } catch (Exception e) {
-            System.out.println(e);
+        Orders order = entityManager.find(Orders.class, orderId);
+        if (order == null) {
             return false;
         }
+
+        order.setStatusPay(status);
+        order.setTransactionId(String.valueOf(transId));
+        entityManager.merge(order);
+        return true;
     }
 
     @Override
     public boolean updateOrderStatus(int orderId, String status) {
-        try {
-            Session s = this.factory.getObject().getCurrentSession();
-            Orders o = this.getOrderById(orderId);
-            o.setStatusPay(status);
-            s.merge(o);
-            return true;
-        } catch (Exception e) {
-            System.out.println(e);
+        Orders order = entityManager.find(Orders.class, orderId);
+        if (order == null) {
             return false;
         }
 
+        order.setStatusPay(status);
+        entityManager.merge(order);
+        return true;
     }
 
     @Override
-    public List<OrderDetail> getOrderDetailsByOrderId(int orderId) {
-        Session s = this.factory.getObject().getCurrentSession();
-        CriteriaBuilder b = s.getCriteriaBuilder();
-        CriteriaQuery<OrderDetail> cq = b.createQuery(OrderDetail.class);
-        Root<OrderDetail> root = cq.from(OrderDetail.class);
-        root.fetch("dishId", JoinType.LEFT).fetch("userId", JoinType.LEFT);
-        root.fetch("orderId", JoinType.LEFT).fetch("userId", JoinType.LEFT);
-        cq.select(root).where(b.equal(root.get("orderId").get("id"), orderId));
-
-        return s.createQuery(cq).getResultList();
-    }
-
-    @Override
-    public List<OrderDetail> getOrderDetailsByOrderId(int orderId, User currentChef) {
-        Session s = this.factory.getObject().getCurrentSession();
-        CriteriaBuilder b = s.getCriteriaBuilder();
-        CriteriaQuery<OrderDetail> cq = b.createQuery(OrderDetail.class);
-        Root<OrderDetail> root = cq.from(OrderDetail.class);
-        root.fetch("dishId", JoinType.INNER);
-        root.fetch("orderId", JoinType.INNER);
-        cq.select(root).where(b.and(b.equal(root.get("orderId").get("id"), orderId),
-                b.equal(root.get("dishId").get("userId").get("id"), currentChef.getId()))).distinct(true);
-        return s.createQuery(cq).getResultList();
-    }
-
-    @Override
+    @Transactional(readOnly = true)
     public boolean hasUserPurchasedDish(User user, int dishId) {
-        Session s = this.factory.getObject().getCurrentSession();
-        CriteriaBuilder b = s.getCriteriaBuilder();
-        CriteriaQuery<Long> cq = b.createQuery(Long.class);
-        Root<Orders> root = cq.from(Orders.class);
+        CriteriaBuilder b = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Long> q = b.createQuery(Long.class);
+        Root<Orders> root = q.from(Orders.class);
         Join<Orders, OrderDetail> orderJoin = root.join("orderDetailSet", JoinType.INNER);
 
-        cq.select(b.count(root)).where(
+        q.select(b.count(root)).where(
                 b.and(
                         b.equal(root.get("userId").get("id"), user.getId()),
                         b.equal(root.get("statusPay"), "COMPLETED"),
-                        b.equal(orderJoin.get("dishId").get("id"), dishId)
-                )
-        );
+                        b.equal(orderJoin.get("dishId").get("id"), dishId)));
 
-        Long count = s.createQuery(cq).getSingleResult();
+        Long count = entityManager.createQuery(q).getSingleResult();
         return count != null && count > 0;
     }
 
+    private void applyPagination(TypedQuery<?> query, Map<String, String> params) {
+        if (params == null || !params.containsKey("page")) {
+            return;
+        }
+
+        int page = Math.max(1, Integer.parseInt(params.getOrDefault("page", "1")));
+        query.setFirstResult((page - 1) * pageSize);
+        query.setMaxResults(pageSize);
+    }
 }

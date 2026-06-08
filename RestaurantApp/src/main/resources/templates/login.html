@@ -24,6 +24,10 @@
                         Tên đăng nhập hoặc mật khẩu không chính xác!
                     </div>
 
+                    <div th:if="${param.forbidden}" class="alert alert-warning text-center small py-2 rounded-3 shadow-sm">
+                        Tai khoan khong co quyen truy cap trang quan tri.
+                    </div>
+
                     <div th:if="${param.logout}" class="alert alert-success text-center small py-2 rounded-3 shadow-sm">
                         Bạn đã đăng xuất thành công.
                     </div>

@@ -1,114 +1,80 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.ccc.repository.impl;
 
+import com.ccc.pojo.RestaurantTable;
+import com.ccc.repository.TableRepositoryCustom;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-
-import org.hibernate.Session;
-import org.hibernate.query.Query;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.orm.hibernate5.LocalSessionFactoryBean;
-import org.springframework.stereotype.Repository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.ccc.pojo.RestaurantTable;
-import com.ccc.repository.TableRepository;
+@Transactional(readOnly = true)
+public class TableRepositoryImpl implements TableRepositoryCustom {
 
-/**
- *
- * @author Admin
- */
-@Repository
-@Transactional
-public class TableRepositoryImpl implements TableRepository {
+    @PersistenceContext
+    private EntityManager entityManager;
 
-    @Autowired
-    private LocalSessionFactoryBean factory;
+    @Value("${tables.page-size:12}")
+    private int pageSize;
 
     @Override
-    public List<RestaurantTable> getTables(java.util.Map<String, String> params) {
-        Session s = this.factory.getObject().getCurrentSession();
-        jakarta.persistence.criteria.CriteriaBuilder b = s.getCriteriaBuilder();
-        jakarta.persistence.criteria.CriteriaQuery<RestaurantTable> q = b.createQuery(RestaurantTable.class);
-        jakarta.persistence.criteria.Root root = q.from(RestaurantTable.class);
-        q.select(root);
+    public List<RestaurantTable> getTables(Map<String, String> params) {
+        CriteriaBuilder b = entityManager.getCriteriaBuilder();
+        CriteriaQuery<RestaurantTable> q = b.createQuery(RestaurantTable.class);
+        Root<RestaurantTable> root = q.from(RestaurantTable.class);
 
-        java.util.List<jakarta.persistence.criteria.Predicate> predicates = new java.util.ArrayList<>();
-        if (params != null) {
-            String capacity = params.get("capacity");
-            if (capacity != null && !capacity.isEmpty()) {
-                predicates.add(b.greaterThanOrEqualTo(root.get("capacity"), Integer.parseInt(capacity)));
-            }
+        List<Predicate> predicates = buildPredicates(params, b, root);
+        q.select(root).where(predicates.toArray(Predicate[]::new)).orderBy(b.asc(root.get("tableNumber")));
 
-            String active = params.get("active");
-            if (active != null && !active.isEmpty()) {
-                predicates.add(b.equal(root.get("active"), Boolean.parseBoolean(active)));
-            }
-        }
-        q.where(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
-
-        Query query = s.createQuery(q);
-
-        if (params != null) {
-            String page = params.get("page");
-            if (page != null && !page.isEmpty()) {
-                int p = Integer.parseInt(page);
-                int pageSize = 12;
-                query.setMaxResults(pageSize);
-                query.setFirstResult((p - 1) * pageSize);
-            }
-        }
-
+        TypedQuery<RestaurantTable> query = entityManager.createQuery(q);
+        applyPagination(query, params);
         return query.getResultList();
     }
 
     @Override
-    public void addOrUpdate(RestaurantTable t) {
-        Session s = this.factory.getObject().getCurrentSession();
-        s.merge(t);
-    }
-
-    @Override
-    public void delete(int id) {
-        Session s = this.factory.getObject().getCurrentSession();
-        RestaurantTable t = this.getById(id);
-        if (t != null) {
-            s.remove(t);
-        }
-    }
-
-    @Override
-    public RestaurantTable getById(int id) {
-        Session s = this.factory.getObject().getCurrentSession();
-        return s.get(RestaurantTable.class, id);
-    }
-
-    @Override
     public long countTables(Map<String, String> params) {
-        Session s = this.factory.getObject().getCurrentSession();
-        jakarta.persistence.criteria.CriteriaBuilder b = s.getCriteriaBuilder();
-        jakarta.persistence.criteria.CriteriaQuery<Long> q = b.createQuery(Long.class);
-        jakarta.persistence.criteria.Root root = q.from(RestaurantTable.class);
-        q.select(b.count(root));
+        CriteriaBuilder b = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Long> q = b.createQuery(Long.class);
+        Root<RestaurantTable> root = q.from(RestaurantTable.class);
 
-        java.util.List<jakarta.persistence.criteria.Predicate> predicates = new java.util.ArrayList<>();
-        if (params != null) {
-            String capacity = params.get("capacity");
-            if (capacity != null && !capacity.isEmpty()) {
-                predicates.add(b.greaterThanOrEqualTo(root.get("capacity"), Integer.parseInt(capacity)));
-            }
+        List<Predicate> predicates = buildPredicates(params, b, root);
+        q.select(b.count(root)).where(predicates.toArray(Predicate[]::new));
+        return entityManager.createQuery(q).getSingleResult();
+    }
 
-            String active = params.get("active");
-            if (active != null && !active.isEmpty()) {
-                predicates.add(b.equal(root.get("active"), Boolean.parseBoolean(active)));
-            }
+    private List<Predicate> buildPredicates(Map<String, String> params, CriteriaBuilder b, Root<RestaurantTable> root) {
+        List<Predicate> predicates = new ArrayList<>();
+        if (params == null) {
+            return predicates;
         }
-        q.where(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
 
-        Query query = s.createQuery(q);
-        return (Long) query.getSingleResult();
+        String capacity = params.get("capacity");
+        if (capacity != null && !capacity.isBlank()) {
+            predicates.add(b.greaterThanOrEqualTo(root.get("capacity"), Integer.parseInt(capacity)));
+        }
+
+        String active = params.get("active");
+        if (active != null && !active.isBlank()) {
+            predicates.add(b.equal(root.get("active"), Boolean.parseBoolean(active)));
+        }
+
+        return predicates;
+    }
+
+    private void applyPagination(TypedQuery<?> query, Map<String, String> params) {
+        if (params == null || !params.containsKey("page")) {
+            return;
+        }
+
+        int page = Math.max(1, Integer.parseInt(params.getOrDefault("page", "1")));
+        query.setFirstResult((page - 1) * pageSize);
+        query.setMaxResults(pageSize);
     }
 }

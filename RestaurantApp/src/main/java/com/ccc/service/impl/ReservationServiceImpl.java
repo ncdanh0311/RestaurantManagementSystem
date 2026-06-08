@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.ccc.dto.ReservationDto;
 import com.ccc.dto.TableDto;
@@ -30,6 +31,7 @@ import com.ccc.service.ReservationService;
  * @author Admin
  */
 @Service
+@Transactional
 public class ReservationServiceImpl implements ReservationService {
 
     @Autowired

@@ -1,7 +1,6 @@
 let myChartInstance = null;
 
-const BASE_URL = (typeof window.APP_CONTEXT !== 'undefined' ? window.APP_CONTEXT : '/RestaurantApp/').replace(/\/$/, '');
-const BASE_URL2 = "https://api.erestaurant.me";
+const BASE_URL = (typeof window.APP_CONTEXT !== 'undefined' ? window.APP_CONTEXT : '/').replace(/\/$/, '');
 
 function renderChart(ctx, type, labels, data, labelTitle, bgColor, borderColor) {
     if (myChartInstance != null) {
@@ -135,7 +134,7 @@ function deleteUser(userId) {
 
 function confirmOrder(orderId) {
     if (confirm('Bạn có chắc muốn xác nhận đơn hàng này?')) {
-        fetch(`${BASE_URL2}/admin/orders/${orderId}/confirm`, {
+        fetch(`${BASE_URL}/admin/orders/${orderId}/confirm`, {
             method: 'POST',
             credentials: 'same-origin'
         })
@@ -156,6 +155,10 @@ function confirmOrder(orderId) {
 
 
 document.addEventListener("DOMContentLoaded", function () {
+    if (!document.getElementById('statForm')) {
+        return;
+    }
+
     loadChartData();
 
     document.getElementById('statForm').addEventListener('submit', function (event) {

@@ -10,6 +10,7 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.ccc.pojo.RestaurantTable;
 import com.ccc.repository.TableRepository;
@@ -20,6 +21,7 @@ import com.ccc.service.TableService;
  * @author Admin
  */
 @Service
+@Transactional
 public class TableServiceImpl implements TableService {
 
     @Autowired

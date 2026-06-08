@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useRef } from "react";
+import React, { useCallback, useState, useEffect, useContext, useRef } from "react";
 import { Alert } from "react-bootstrap";
 import { MyUserContext } from "../../utils/contexts/MyUserContext";
 import { authApis, endpoints } from "../../configs/Apis";
@@ -15,6 +15,13 @@ const ChefDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [keyword, setKeyword] = useState("");
   const [q] = useSearchParams();
+  const cateId = q.get("cateId");
+  const [debouncedKeyword, setDebouncedKeyword] = useState("");
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedKeyword(keyword.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [keyword]);
 
   const [showModal, setShowModal] = useState(false);
   const [modalMode, setModalMode] = useState("add");
@@ -33,20 +40,18 @@ const ChefDashboard = () => {
 
   const imageDish = useRef();
 
-  const loadDishes = async () => {
+  const loadDishes = useCallback(async () => {
     try {
       setLoading(true);
       const token = cookies.load("token");
       let url = `${endpoints["chef-dishes"]}?page=${page}`;
 
-      const cateId = q.get("cateId");
       if (cateId) {
         url += `&cateId=${cateId}`;
       }
 
-      const kw = keyword.trim();
-      if (kw) {
-        url += `&kw=${kw}`;
+      if (debouncedKeyword) {
+        url += `&kw=${debouncedKeyword}`;
       }
 
       let res = await authApis(token).get(url);
@@ -54,26 +59,22 @@ const ChefDashboard = () => {
       if (page === 1) {
         setDishes(res.data);
       } else {
-        setDishes([...dishes, ...res.data]);
+        setDishes((prev) => [...prev, ...res.data]);
       }
     } catch (error) {
       console.error(error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, cateId, debouncedKeyword]);
 
   useEffect(() => {
-    let timer = setTimeout(() => {
-      loadDishes();
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [q, page, keyword]);
+    loadDishes();
+  }, [loadDishes]);
 
   useEffect(() => {
     setPage(1);
-  }, [q, keyword]);
+  }, [cateId, debouncedKeyword]);
 
   const loadMore = async () => {
     setPage(page + 1);

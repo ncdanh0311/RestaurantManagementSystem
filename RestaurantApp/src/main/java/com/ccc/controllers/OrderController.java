@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
@@ -9,6 +9,7 @@ import java.util.Map;
 
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -42,6 +43,9 @@ public class OrderController {
 
     @Autowired
     private RabbitTemplate rabbitTemplate;
+
+    @Value("${rabbitmq.auto-startup:false}")
+    private boolean rabbitMqEnabled;
 
     @GetMapping("/orders")
     public String ordersView(Model model, Principal principal, @RequestParam Map<String, String> params) {
@@ -92,10 +96,16 @@ public class OrderController {
                             .amount(o.getOrder().getTotalPrice())
                             .build();
 
-                    rabbitTemplate.convertAndSend("ex.payment_success", "", event);
-                    System.out.println("Đã bắn sự kiện thanh toán lên RabbitMQ cho đơn: " + orderId);
+                    if (rabbitMqEnabled) {
+                        try {
+                            rabbitTemplate.convertAndSend("ex.payment_success", "", event);
+                            System.out.println("Da gui su kien thanh toan len RabbitMQ cho don: " + orderId);
+                        } catch (Exception rabbitException) {
+                            System.out.println("Bo qua RabbitMQ vi chua ket noi duoc: " + rabbitException.getMessage());
+                        }
+                    }
 
-                    return ResponseEntity.ok("Cập nhật trạng thái và bắn sự kiện thành công!");
+                    return ResponseEntity.ok("Cap nhat trang thai don hang thanh cong!");
                 } else {
                     return ResponseEntity.status(HttpStatus.NOT_FOUND)
                             .body("Cập nhật thành công nhưng không lấy được thông tin chi tiết đơn hàng.");

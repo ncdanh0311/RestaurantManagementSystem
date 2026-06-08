@@ -69,8 +69,10 @@ const Order = () => {
       console.log(res.data);
       return res.data;
     } catch (error) {
-      console.error("Lỗi thanh toán:", error);
-      message.error("Có lỗi xảy ra khi tạo đơn hàng.");
+      console.error("Payment error:", error);
+      const errorMessage =
+        error.response?.data?.message || "Có lỗi xảy ra khi tạo đơn hàng.";
+      message.error(errorMessage);
       return null;
     } finally {
       setLoading(false);
@@ -115,8 +117,11 @@ const Order = () => {
             message.error("Lỗi lấy link thanh toán MoMo");
           }
           break;
-        case "ZALOPAY":
-          message.success("Chức năng zalo pay sẽ sớm được ra mắt");
+        case "ZALO_PAY":
+          dispatch({
+            type: "CLEAR_CART",
+          });
+          await nav(`/thank-you?orderId=${result}`);
           break;
         default:
           break;
@@ -322,12 +327,12 @@ const Order = () => {
 
                 {/* Option 3: ZaloPay */}
                 <label
-                  className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${selectedPayment === "ZALOPAY" ? "border-[#0068ff] bg-[#0068ff]/5" : "border-border hover:bg-secondary/50"}`}
+                  className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${selectedPayment === "ZALO_PAY" ? "border-[#0068ff] bg-[#0068ff]/5" : "border-border hover:bg-secondary/50"}`}
                 >
                   <input
                     type="radio"
-                    value="ZALOPAY"
-                    checked={selectedPayment === "ZALOPAY"}
+                    value="ZALO_PAY"
+                    checked={selectedPayment === "ZALO_PAY"}
                     onChange={(e) => setSelectedPayment(e.target.value)}
                     className="w-4 h-4 accent-[#0068ff]"
                   />
