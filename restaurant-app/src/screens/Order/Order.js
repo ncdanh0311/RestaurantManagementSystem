@@ -13,7 +13,6 @@ import {
   CreditCard,
   Minus,
   Plus,
-  QrCode,
   ShieldCheck,
   Trash2,
   Wallet,
@@ -116,12 +115,6 @@ const Order = () => {
           } else {
             message.error("Lỗi lấy link thanh toán MoMo");
           }
-          break;
-        case "ZALO_PAY":
-          dispatch({
-            type: "CLEAR_CART",
-          });
-          await nav(`/thank-you?orderId=${result}`);
           break;
         default:
           break;
@@ -322,23 +315,6 @@ const Order = () => {
                   <CreditCard className="w-5 h-5 text-[#a50064]" />
                   <span className="font-medium text-sm text-foreground flex-1">
                     Ví điện tử MoMo
-                  </span>
-                </label>
-
-                {/* Option 3: ZaloPay */}
-                <label
-                  className={`flex items-center gap-3 p-3 border rounded-lg cursor-pointer transition-colors ${selectedPayment === "ZALO_PAY" ? "border-[#0068ff] bg-[#0068ff]/5" : "border-border hover:bg-secondary/50"}`}
-                >
-                  <input
-                    type="radio"
-                    value="ZALO_PAY"
-                    checked={selectedPayment === "ZALO_PAY"}
-                    onChange={(e) => setSelectedPayment(e.target.value)}
-                    className="w-4 h-4 accent-[#0068ff]"
-                  />
-                  <QrCode className="w-5 h-5 text-[#0068ff]" />
-                  <span className="font-medium text-sm text-foreground flex-1">
-                    Ví ZaloPay
                   </span>
                 </label>
               </div>

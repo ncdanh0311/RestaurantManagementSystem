@@ -1,11 +1,11 @@
 import {useCallback, useContext, useEffect, useState} from "react";
 import Apis, {endpoints} from "../../configs/Apis";
-import {Button, Container} from "react-bootstrap";
+import {Button, Container, Modal} from "react-bootstrap";
 import MySpinner from "../../components/MySpinner";
 import {Link, useSearchParams, useNavigate} from "react-router-dom";
 import {MyOrderContext} from "../../utils/contexts/MyOrderContext";
 import {MyCompareContext} from "../../utils/contexts/MyCompareContext";
-import {Check, Plus, Search} from "lucide-react";
+import {Check, Plus, Search, Star} from "lucide-react";
 import {MyUserContext} from "../../utils/contexts/MyUserContext";
 
 const Home = () => {
@@ -20,6 +20,10 @@ const Home = () => {
   const cateId = q.get("cateId");
   const [keyword, setKeyword] = useState("");
   const [debouncedKeyword, setDebouncedKeyword] = useState("");
+  const [ratingDish, setRatingDish] = useState(null);
+  const [ratings, setRatings] = useState([]);
+  const [ratingsLoading, setRatingsLoading] = useState(false);
+  const [ratingsError, setRatingsError] = useState("");
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedKeyword(keyword.trim()), 300);
@@ -87,6 +91,33 @@ const Home = () => {
   const loadMore = async () => {
     setPage(page + 1);
   };
+
+  const openRatings = async (dish) => {
+    setRatingDish(dish);
+    setRatings([]);
+    setRatingsError("");
+    setRatingsLoading(true);
+
+    try {
+      const response = await Apis.get(endpoints["dish-ratings"](dish.id));
+      setRatings(response.data || []);
+    } catch (error) {
+      console.error("Could not load ratings:", error);
+      setRatingsError("Không thể tải đánh giá. Vui lòng thử lại.");
+    } finally {
+      setRatingsLoading(false);
+    }
+  };
+
+  const closeRatings = () => {
+    setRatingDish(null);
+    setRatings([]);
+    setRatingsError("");
+  };
+
+  const averageRating = ratings.length
+    ? ratings.reduce((total, item) => total + item.point, 0) / ratings.length
+    : 0;
 
   return (
     <>
@@ -212,6 +243,14 @@ const Home = () => {
                       <span className="inline-flex items-center rounded-full bg-green-50 text-green-700 px-3 py-1 text-xs font-medium">
                         👨‍🍳 {dish.user?.lastName} {dish.user?.firstName}
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => openRatings(dish)}
+                        className="inline-flex items-center gap-1 text-sm font-medium text-amber-700 hover:text-amber-800"
+                      >
+                        <Star className="h-4 w-4 fill-current" />
+                        Đánh giá
+                      </button>
                     </div>
 
                     {/* Action Buttons */}
@@ -231,10 +270,15 @@ const Home = () => {
                               )
                             : navigate(`/chat?chefId=${dish.user.id}`);
                         }}
-                        className="flex items-center justify-center bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2.5 rounded-md font-medium transition-colors"
+                        className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-md border-0 bg-transparent p-0 transition-transform hover:scale-105"
                         title="Chat với đầu bếp"
+                        aria-label="Chat với đầu bếp"
                       >
-                        💬
+                        <img
+                          src="/chat-action.png"
+                          alt=""
+                          className="h-full w-full object-contain"
+                        />
                       </button>
                     </div>
                   </div>
@@ -278,6 +322,47 @@ const Home = () => {
           </div>
         </section>
       </Container>
+
+      <Modal show={Boolean(ratingDish)} onHide={closeRatings} centered scrollable>
+        <Modal.Header closeButton>
+          <Modal.Title>Đánh giá món ăn</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          {ratingDish && (
+            <div className="mb-4 rounded-lg bg-amber-50 p-3">
+              <p className="mb-1 fw-semibold">{ratingDish.name}</p>
+              {ratings.length > 0 && (
+                <div className="d-flex align-items-center gap-2 text-amber-700">
+                  <Star className="h-5 w-5 fill-current" />
+                  <strong>{averageRating.toFixed(1)}/5</strong>
+                  <span>({ratings.length} đánh giá)</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {ratingsLoading && <MySpinner />}
+          {ratingsError && <p className="mb-0 text-danger">{ratingsError}</p>}
+          {!ratingsLoading && !ratingsError && ratings.length === 0 && (
+            <p className="mb-0 text-muted">Món này chưa có đánh giá.</p>
+          )}
+
+          {!ratingsLoading && ratings.map((item) => (
+            <article key={item.id} className="border-bottom py-3">
+              <div className="d-flex align-items-center gap-2 mb-1 text-amber-600">
+                <Star className="h-4 w-4 fill-current" />
+                <strong>{item.point}/5</strong>
+                {item.createdAt && (
+                  <small className="ms-auto text-muted fw-normal">
+                    {new Date(item.createdAt).toLocaleDateString("vi-VN")}
+                  </small>
+                )}
+              </div>
+              <p className="mb-0 text-body-secondary">{item.content}</p>
+            </article>
+          ))}
+        </Modal.Body>
+      </Modal>
     </>
   );
 };

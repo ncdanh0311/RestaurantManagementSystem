@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
@@ -7,9 +7,7 @@ package com.ccc.controllers;
 import java.security.Principal;
 import java.util.Map;
 
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -25,6 +23,7 @@ import com.ccc.dto.OrderDetailDto;
 import com.ccc.dto.PaymentEventDto;
 import com.ccc.pojo.User;
 import com.ccc.service.OrderService;
+import com.ccc.service.PaymentEventPublisher;
 import com.ccc.service.UserService;
 
 /**
@@ -42,10 +41,7 @@ public class OrderController {
     private UserService userService;
 
     @Autowired
-    private RabbitTemplate rabbitTemplate;
-
-    @Value("${rabbitmq.auto-startup:false}")
-    private boolean rabbitMqEnabled;
+    private PaymentEventPublisher paymentEventPublisher;
 
     @GetMapping("/orders")
     public String ordersView(Model model, Principal principal, @RequestParam Map<String, String> params) {
@@ -94,16 +90,10 @@ public class OrderController {
                             .orderId(String.valueOf(orderId))
                             .transactionId(o.getOrder().getTransactionId())
                             .amount(o.getOrder().getTotalPrice())
+                            .notificationMessage("Don hang " + orderId + " da duoc xac nhan.")
                             .build();
 
-                    if (rabbitMqEnabled) {
-                        try {
-                            rabbitTemplate.convertAndSend("ex.payment_success", "", event);
-                            System.out.println("Da gui su kien thanh toan len RabbitMQ cho don: " + orderId);
-                        } catch (Exception rabbitException) {
-                            System.out.println("Bo qua RabbitMQ vi chua ket noi duoc: " + rabbitException.getMessage());
-                        }
-                    }
+                    paymentEventPublisher.publish(event);
 
                     return ResponseEntity.ok("Cap nhat trang thai don hang thanh cong!");
                 } else {

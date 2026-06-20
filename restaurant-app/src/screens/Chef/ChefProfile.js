@@ -6,6 +6,8 @@ import {Container} from "react-bootstrap";
 import MySpinner from "../../components/MySpinner";
 import {LogOut, Phone, ShieldCheck} from "lucide-react";
 
+const DEFAULT_AVATAR = "/logo192.png";
+
 const ChefProfile = () => {
   const {user, dispatch} = useContext(MyUserContext);
   const nav = useNavigate();
@@ -37,8 +39,12 @@ const ChefProfile = () => {
         {/* Avatar */}
         <div className="relative w-32 h-32 mx-auto mb-4">
           <img
-            src={user?.avatar || "https://via.placeholder.com/150"}
+            src={user?.avatar || DEFAULT_AVATAR}
             alt="Avatar"
+            onError={(event) => {
+              event.currentTarget.onerror = null;
+              event.currentTarget.src = DEFAULT_AVATAR;
+            }}
             className="w-full h-full object-cover rounded-full border-4 border-primary/20 shadow-sm"
           />
           {/* Dấu tích xanh nhỏ góc avatar (Tùy chọn cho sinh động) */}

@@ -3,7 +3,7 @@ import {MyOrderSocketContext} from "../../utils/contexts/MyOrderSocketContext";
 import {BellRing, CheckCircle2, Inbox} from "lucide-react";
 
 const RealtimeOrders = () => {
-  const {orders, setUnreadCount} = useContext(MyOrderSocketContext);
+  const {orders, setUnreadCount, orderSocketConnected} = useContext(MyOrderSocketContext);
 
   useEffect(() => {
     setUnreadCount(0);
@@ -16,6 +16,20 @@ const RealtimeOrders = () => {
           <BellRing className="w-7 h-7 text-primary animate-bounce" />
           Thông báo đơn hàng Realtime
         </h2>
+        <span
+          className={`inline-flex items-center gap-2 mt-3 rounded-full px-3 py-1 text-sm font-medium ${
+            orderSocketConnected
+              ? "bg-green-100 text-green-700"
+              : "bg-amber-100 text-amber-700"
+          }`}
+        >
+          <span
+            className={`h-2 w-2 rounded-full ${
+              orderSocketConnected ? "bg-green-500" : "bg-amber-500"
+            }`}
+          />
+          {orderSocketConnected ? "Connected" : "Connecting"}
+        </span>
         <p className="text-muted-foreground mt-2">
           Các đơn hàng mới sẽ tự động xuất hiện tại đây
         </p>

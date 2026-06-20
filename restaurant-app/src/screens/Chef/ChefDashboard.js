@@ -129,7 +129,7 @@ const ChefDashboard = () => {
   };
 
   const validate = () => {
-    if (!formData.name || formData.name.trim().isEmpty()) {
+    if (!formData.name || formData.name.trim() === "") {
       setErr("Tên món ăn không được để trống!");
       return false;
     }
@@ -149,12 +149,12 @@ const ChefDashboard = () => {
       return false;
     }
 
-    if (!formData.material || formData.material.trim().isEmpty()) {
+    if (!formData.material || formData.material.trim() === "") {
       setErr("Nguyên liệu không được để trống!");
       return false;
     }
 
-    if (!formData.description || formData.description.trim().isEmpty()) {
+    if (!formData.description || formData.description.trim() === "") {
       setErr("Mô tả không được để trống!");
       return false;
     }

@@ -19,6 +19,8 @@ import cookies from "react-cookies";
 import SockJS from "sockjs-client";
 import { Client } from "@stomp/stompjs";
 
+const DEFAULT_AVATAR = "/logo192.png";
+
 const Header = () => {
   const { dispatch, user } = useContext(MyUserContext);
   const { totalQuantity } = useContext(MyOrderContext);
@@ -213,8 +215,12 @@ const Header = () => {
                     className="flex items-center gap-2 p-1.5 hover:bg-secondary rounded-full transition-colors border border-transparent hover:border-border bg-transparent"
                   >
                     <img
-                      src={user.avatar || "https://via.placeholder.com/40"}
+                      src={user.avatar || DEFAULT_AVATAR}
                       alt="avatar"
+                      onError={(event) => {
+                        event.currentTarget.onerror = null;
+                        event.currentTarget.src = DEFAULT_AVATAR;
+                      }}
                       className="w-8 h-8 rounded-full object-cover"
                     />
                     <span className="font-medium text-sm pr-2">

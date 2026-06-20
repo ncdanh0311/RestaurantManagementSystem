@@ -101,7 +101,7 @@ Nhấp đúp chuột hoặc chạy file script `.bat` tại thư mục gốc c�
 Nếu muốn chạy trực tiếp bằng Maven Wrapper (không cần cài đặt Maven thủ công, Maven sẽ tự tải về):
 ```powershell
 cd RestaurantApp
-mvn spring-boot:run
+.\mvnw.cmd spring-boot:run
 ```
 
 Khi chạy thành công, API backend sẽ hoạt động tại:
@@ -136,8 +136,12 @@ Mở một terminal mới tại thư mục gốc của dự án và chạy:
 Di chuyển vào thư mục frontend và khởi động dự án:
 ```powershell
 cd restaurant-app
+npm install
 npm start
 ```
+
+> [!NOTE]
+> **Sau khi giải nén project:** Thư mục `restaurant-app/node_modules`, `restaurant-app/build` và `RestaurantApp/target` được chủ động loại bỏ để giảm dung lượng. Đây là file sinh tự động, không phải mã nguồn. Hãy chạy `npm install` một lần trước khi chạy frontend; Maven Wrapper sẽ tự tạo lại `target` khi chạy backend. Không cần đưa các thư mục này vào file `.zip` khi nộp hoặc chuyển project.
 
 Khi chạy thành công, ứng dụng React sẽ tự động mở trên trình duyệt tại:
 ```text

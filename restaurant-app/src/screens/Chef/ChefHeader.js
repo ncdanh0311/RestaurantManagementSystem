@@ -8,6 +8,8 @@ import { authApis, endpoints } from "../../configs/Apis";
 import cookies from "react-cookies";
 import SockJS from "sockjs-client";
 import { Client } from "@stomp/stompjs";
+
+const DEFAULT_AVATAR = "/logo192.png";
 const ChefHeader = () => {
   const { user } = useContext(MyUserContext);
   const { unreadCount } = useContext(MyOrderSocketContext);
@@ -143,8 +145,12 @@ const ChefHeader = () => {
                 className="chef-profile-btn border-0"
               >
                 <img
-                  src={user.avatar || "https://via.placeholder.com/40"}
+                  src={user.avatar || DEFAULT_AVATAR}
                   alt="avatar"
+                  onError={(event) => {
+                    event.currentTarget.onerror = null;
+                    event.currentTarget.src = DEFAULT_AVATAR;
+                  }}
                   className="chef-profile-avatar"
                 />
 

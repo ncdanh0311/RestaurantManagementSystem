@@ -12,6 +12,8 @@ import {
   Eye,
 } from "lucide-react";
 
+const DEFAULT_AVATAR = "/logo192.png";
+
 const Profile = () => {
   const { user } = useContext(MyUserContext);
   const [loading, setLoading] = useState(false);
@@ -84,8 +86,12 @@ const Profile = () => {
           <div className="bg-card border border-border rounded-xl shadow-sm p-6 text-center h-full">
             <div className="w-32 h-32 mx-auto mb-4 relative">
               <img
-                src={user.avatar || "https://via.placeholder.com/150"}
+                src={user.avatar || DEFAULT_AVATAR}
                 alt="Avatar"
+                onError={(event) => {
+                  event.currentTarget.onerror = null;
+                  event.currentTarget.src = DEFAULT_AVATAR;
+                }}
                 className="w-full h-full object-cover rounded-full border-4 border-primary/20 shadow-sm"
               />
             </div>

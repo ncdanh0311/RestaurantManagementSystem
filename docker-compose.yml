@@ -1,0 +1,96 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: restaurant-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "123456Aa!"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    networks:
+      - app-network
+    healthcheck:
+      test: [ "CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P '123456Aa!' -C -Q \"SELECT 1\" || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  sqlserver-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: restaurant-sqlserver-init
+    volumes:
+      - ./restaurantdb_sqlserver.sql:/scripts/restaurantdb_sqlserver.sql:ro
+    command: /bin/bash -c "/opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P '123456Aa!' -C -i /scripts/restaurantdb_sqlserver.sql"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: restaurant-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - app-network
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  backend:
+    build: ./RestaurantApp
+    container_name: restaurant-backend
+    ports:
+      - "8081:8080"
+    environment:
+      TZ: "Asia/Ho_Chi_Minh"
+      DB_URL: "jdbc:sqlserver://sqlserver:1433;databaseName=restaurantdb;encrypt=true;trustServerCertificate=true"
+      DB_USERNAME: "sa"
+      DB_PASSWORD: "123456Aa!"
+      RABBITMQ_HOST: "rabbitmq"
+      RABBITMQ_USERNAME: "admin"
+      RABBITMQ_PASSWORD: "admin"
+      RABBITMQ_AUTO_STARTUP: "true"
+      MOMO_ACCESS_KEY: "${MOMO_ACCESS_KEY:-F8BBA842ECF85}"
+      MOMO_SECRET_KEY: "${MOMO_SECRET_KEY:-K951B6PE1waDMi640xX08PD3vg6EkVlz}"
+      MOMO_REDIRECT_URL: "http://localhost:3000/thank-you"
+      MOMO_IPN_URL: "https://api.erestaurant.me/api/payment/momo-ipn"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      sqlserver-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app-network
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: restaurant_tunnel
+    restart: unless-stopped
+    command: tunnel run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    # command: tunnel --url http://backend:8080
+    networks:
+      - app-network
+    depends_on:
+      - backend
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  sqlserver-data:
+  rabbitmq-data:
+

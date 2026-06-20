@@ -1,5 +1,9 @@
 target/
 restaurant-app/node_modules/
+restaurant-app/build/
+RestaurantApp/target/
+restaurant-app/.cache/
+restaurant-app/coverage/
 *.log
 *.lock
 .classpath

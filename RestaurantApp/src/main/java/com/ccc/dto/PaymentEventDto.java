@@ -24,4 +24,5 @@ public class PaymentEventDto implements Serializable {
     private String orderId;
     private String transactionId;
     private double amount;
+    private String notificationMessage;
 }

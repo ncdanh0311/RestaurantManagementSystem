@@ -7,7 +7,7 @@ package com.ccc.controllers;
 import com.ccc.dto.MomoIpnResponse;
 import com.ccc.dto.PaymentEventDto;
 import com.ccc.service.OrderService;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import com.ccc.service.PaymentEventPublisher;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,7 +32,7 @@ public class ApiPaymentController {
     private OrderService orderService;
     
     @Autowired
-    private RabbitTemplate rabbitTemplate;
+    private PaymentEventPublisher paymentEventPublisher;
     
 
     @PostMapping("/momo-ipn")
@@ -66,7 +66,7 @@ public class ApiPaymentController {
                 PaymentEventDto event = PaymentEventDto.builder().orderId(String.valueOf(orderId)).
                         transactionId(String.valueOf(transId)).amount(response.getAmount()).build();
                 try {
-                    rabbitTemplate.convertAndSend("ex.payment_success", "", event);
+                    paymentEventPublisher.publish(event);
                 } catch (Exception rabbitException) {
                     System.out.println("Bo qua RabbitMQ vi chua ket noi duoc: " + rabbitException.getMessage());
                 }

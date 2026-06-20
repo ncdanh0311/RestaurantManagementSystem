@@ -7,8 +7,11 @@ package com.ccc.controllers;
 import com.ccc.dto.ItemDto;
 import com.ccc.dto.OrderDetailDto;
 import com.ccc.dto.OrderDto;
+import com.ccc.enums.PaymentMethod;
 import com.ccc.pojo.Orders;
 import com.ccc.pojo.User;
+import com.ccc.dto.PaymentEventDto;
+import com.ccc.service.PaymentEventPublisher;
 import com.ccc.service.OrderService;
 import com.ccc.service.UserService;
 import java.security.Principal;
@@ -42,6 +45,9 @@ public class ApiOrderController {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private PaymentEventPublisher paymentEventPublisher;
+
     @GetMapping("/secure/orders")
     public ResponseEntity<List<OrderDto>> getOrders(@RequestParam Map<String, String> params) {
         User u = userService.getUserByUsername(SecurityContextHolder.getContext().getAuthentication().getName());
@@ -61,8 +67,18 @@ public class ApiOrderController {
 
     @PostMapping("/secure/orders")
     public ResponseEntity<String> addOrder(@RequestBody ItemDto request) {
-        String url = this.orderService.addOrder(request);
-        return new ResponseEntity<>(url, HttpStatus.CREATED);
+        String paymentResult = this.orderService.addOrder(request);
+
+        if (request.getPaymentMethod() == PaymentMethod.CASH) {
+            PaymentEventDto event = PaymentEventDto.builder()
+                    .orderId(paymentResult)
+                    .amount(request.calculateTotalAmount())
+                    .notificationMessage("Don tien mat moi dang cho xac nhan.")
+                    .build();
+            paymentEventPublisher.publish(event);
+        }
+
+        return new ResponseEntity<>(paymentResult, HttpStatus.CREATED);
     }
 
     @GetMapping("/secure/admin/orders")

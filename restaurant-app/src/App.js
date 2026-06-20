@@ -37,6 +37,7 @@ const App = () => {
 
   const [orders, setOrders] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [orderSocketConnected, setOrderSocketConnected] = useState(false);
 
   useEffect(() => {
     const autoLogin = async () => {
@@ -66,24 +67,36 @@ const App = () => {
     const socket = new SockJS(socketUrl);
     const stompClient = new Client({
       webSocketFactory: () => socket,
+      reconnectDelay: 5000,
       onConnect: () => {
+        setOrderSocketConnected(true);
         stompClient.subscribe("/topic/chef/orders", (message) => {
           const data = JSON.parse(message.body);
           setOrders((prev) => [data, ...prev]);
           setUnreadCount((prev) => prev + 1);
         });
       },
+      onWebSocketClose: () => setOrderSocketConnected(false),
+      onWebSocketError: () => setOrderSocketConnected(false),
     });
 
     stompClient.activate();
-    return () => stompClient.deactivate();
+    return () => {
+      setOrderSocketConnected(false);
+      stompClient.deactivate();
+    };
   }, [user]);
   return (
     <BrowserRouter>
       <MyUserContext.Provider value={{ user, dispatch }}>
         <MyCompareContext.Provider value={[compareList, compareDispatch]}>
           <MyOrderSocketContext.Provider
-            value={{ orders, unreadCount, setUnreadCount }}
+            value={{
+              orders,
+              unreadCount,
+              setUnreadCount,
+              orderSocketConnected,
+            }}
           >
             <MyOrderProvider>
               <Container>
